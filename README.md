@@ -1,0 +1,2 @@
+# pothole_yolov12
+基于深度学习YOLOv12的道路坑洼识别检测系统
