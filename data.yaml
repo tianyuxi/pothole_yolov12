@@ -1,0 +1,27 @@
+# 数据集配置文件 —— YOLOv12 道路坑洼识别检测
+#
+# 目录结构（YOLO 标准格式）：
+#   dataset/
+#     ├── images/
+#     │   ├── train/   (1265 张)
+#     │   ├── val/     ( 401 张)
+#     │   └── test/    ( 118 张)
+#     └── labels/
+#         ├── train/
+#         ├── val/
+#         └── test/
+
+# 训练集图片路径
+train: datasets/pothole/images/train
+
+# 验证集图片路径
+val: datasets/pothole/images/val
+
+# 测试集图片路径（可选）
+test: datasets/pothole/images/test
+
+# 类别数量
+nc: 1
+
+# 类别名称
+names: ['pothole']
