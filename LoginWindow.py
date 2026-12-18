@@ -3,20 +3,7 @@
 LoginWindow.py
 ======================================================================
 基于深度学习 YOLOv12 的道路坑洼识别检测系统 —— 登录 / 注册界面
-
-功能：
-  * 用户名 + 密码登录验证
-  * 新用户注册（密码长度至少 6 位，两次密码需一致）
-  * 账户信息本地存储（accounts.json），使用 SHA-256 加盐哈希存储密码
-  * 科幻风深色主题，与主界面风格保持一致
-
-界面布局（对照原版设计）：
-    ┌──────────────────┬────────────────────────┐
-    │  ◈  LOGO 区块    │  用户名                │
-    │  YOLOv12         │  密码                  │
-    │  道路坑洼检测     │  确认密码              │
-    │  POTHOLE DETECT  │  [登录] [注册]          │
-    └──────────────────┴────────────────────────┘
+风格：现代浅色极简风（Fluent / macOS 质感 · 舒适大字号版）
 ======================================================================
 """
 
@@ -67,7 +54,7 @@ class LoginWindow(QDialog):
     def __init__(self, parent=None):
         super(LoginWindow, self).__init__(parent)
         self.setWindowTitle("用户登录 - YOLOv12 道路坑洼识别检测系统")
-        self.setFixedSize(QSize(600, 400))
+        self.setFixedSize(QSize(740, 510))
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
 
         self.accounts = load_accounts()
@@ -95,14 +82,14 @@ class LoginWindow(QDialog):
 
     # -----------------------------------------------------------------
     def _build_left_panel(self):
-        """左侧品牌区：Logo + 系统名称。"""
+        """左侧品牌区：淡雾蓝极简卡片。"""
         panel = QFrame()
         panel.setObjectName("brand_panel")
-        panel.setFixedWidth(230)
+        panel.setFixedWidth(268)
 
         lay = QVBoxLayout(panel)
-        lay.setContentsMargins(26, 30, 26, 26)
-        lay.setSpacing(9)
+        lay.setContentsMargins(30, 38, 28, 32)
+        lay.setSpacing(12)
 
         logo = QLabel("◈", panel)
         logo.setObjectName("logo")
@@ -116,9 +103,15 @@ class LoginWindow(QDialog):
         desc.setObjectName("brand_desc")
         lay.addWidget(desc)
 
+        lay.addSpacing(8)
+
+        feature = QLabel("• 图片 / 视频 / 实时检测\n• 参数动态调节与对比")
+        feature.setObjectName("brand_feature")
+        lay.addWidget(feature)
+
         lay.addStretch(1)
 
-        en = QLabel("POTHOLE DETECTION", panel)
+        en = QLabel("POTHOLE DETECTION")
         en.setObjectName("brand_en")
         lay.addWidget(en)
 
@@ -131,14 +124,14 @@ class LoginWindow(QDialog):
         panel.setObjectName("form_panel")
 
         lay = QVBoxLayout(panel)
-        lay.setContentsMargins(30, 26, 30, 22)
-        lay.setSpacing(9)
+        lay.setContentsMargins(38, 34, 38, 28)
+        lay.setSpacing(10)
 
-        title = QLabel("用户登录 / 注册")
+        title = QLabel("欢迎使用")
         title.setObjectName("form_title")
         lay.addWidget(title)
 
-        sub = QLabel("请登录后进入道路坑洼识别检测系统")
+        sub = QLabel("请登录账号，或直接输入信息完成新用户注册")
         sub.setObjectName("hint")
         lay.addWidget(sub)
 
@@ -147,16 +140,16 @@ class LoginWindow(QDialog):
         lay.addWidget(self._label("用户名"))
         self.username_input = QLineEdit()
         self.username_input.setObjectName("input")
-        self.username_input.setPlaceholderText("请输入用户名")
-        self.username_input.setMinimumHeight(36)
+        self.username_input.setPlaceholderText("请输入用户名（至少 2 位）")
+        self.username_input.setFixedHeight(44)
         lay.addWidget(self.username_input)
 
         lay.addWidget(self._label("密码"))
         self.password_input = QLineEdit()
         self.password_input.setObjectName("input")
-        self.password_input.setPlaceholderText("请输入密码（至少6位）")
+        self.password_input.setPlaceholderText("请输入密码（至少 6 位）")
         self.password_input.setEchoMode(QLineEdit.Password)
-        self.password_input.setMinimumHeight(36)
+        self.password_input.setFixedHeight(44)
         lay.addWidget(self.password_input)
 
         lay.addWidget(self._label("确认密码（注册时填写）"))
@@ -164,7 +157,7 @@ class LoginWindow(QDialog):
         self.confirm_input.setObjectName("input")
         self.confirm_input.setPlaceholderText("再次输入密码")
         self.confirm_input.setEchoMode(QLineEdit.Password)
-        self.confirm_input.setMinimumHeight(36)
+        self.confirm_input.setFixedHeight(44)
         lay.addWidget(self.confirm_input)
 
         self.show_password = QCheckBox("显示密码")
@@ -172,21 +165,21 @@ class LoginWindow(QDialog):
         self.show_password.stateChanged.connect(self._toggle_password)
         lay.addWidget(self.show_password)
 
-        lay.addSpacing(4)
+        lay.addSpacing(6)
 
         # 按钮行
         row = QHBoxLayout()
-        row.setSpacing(10)
+        row.setSpacing(12)
 
         self.login_btn = QPushButton("登 录")
         self.login_btn.setObjectName("primary_btn")
-        self.login_btn.setMinimumHeight(38)
+        self.login_btn.setFixedHeight(44)
         self.login_btn.setCursor(Qt.PointingHandCursor)
         self.login_btn.clicked.connect(self.handle_login)
 
         self.register_btn = QPushButton("注 册")
         self.register_btn.setObjectName("secondary_btn")
-        self.register_btn.setMinimumHeight(38)
+        self.register_btn.setFixedHeight(44)
         self.register_btn.setCursor(Qt.PointingHandCursor)
         self.register_btn.clicked.connect(self.handle_register)
 
@@ -195,7 +188,7 @@ class LoginWindow(QDialog):
         lay.addLayout(row)
 
         self.hint_label = QLabel("")
-        self.hint_label.setObjectName("hint")
+        self.hint_label.setObjectName("status_hint")
         self.hint_label.setAlignment(Qt.AlignCenter)
         self.hint_label.setWordWrap(True)
         lay.addWidget(self.hint_label)
@@ -275,79 +268,171 @@ class LoginWindow(QDialog):
 
         self.hint_label.setText("注册成功，请点击登录")
         QMessageBox.information(self, "成功", f"用户 '{username}' 注册成功！")
-        # 清空密码框，方便直接登录
         self.password_input.clear()
         self.confirm_input.clear()
         self.username_input.setFocus()
 
     # -----------------------------------------------------------------
-    # 样式
+    # 样式（Fluent / macOS 浅色极简 · 大字号）
     # -----------------------------------------------------------------
     def _apply_style(self):
         self.setStyleSheet("""
-        QDialog { background-color: #000018; }
+        QDialog {
+            background-color: #FFFFFF;
+            font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+            font-size: 15px;
+        }
+        QLabel {
+            background-color: transparent;
+        }
 
         /* ---------- 左侧品牌区 ---------- */
         #brand_panel {
-            background-color: #000030;
-            border-right: 1px solid #00c0f0;
+            background: qlineargradient(
+                x1:0, y1:0, x2:0, y2:1,
+                stop:0 #EFF6FF, stop:1 #DBEAFE
+            );
         }
-        #logo { color: #00c0f0; font-size: 46px; }
+        #logo {
+            color: #2563EB;
+            font-size: 46px;
+            font-weight: bold;
+        }
         #brand_title {
-            color: #ffffff; font-size: 22px; font-weight: bold;
-            letter-spacing: 2px;
-        }
-        #brand_desc {
-            color: #c8d8e8; font-size: 15px; line-height: 150%;
-        }
-        #brand_en {
-            color: #00c0f0; font-size: 10px; letter-spacing: 2px;
-        }
-        #vdivider { background-color: #00c0f0; border: none; }
-
-        /* ---------- 右侧表单区 ---------- */
-        #form_panel { background-color: #000018; }
-        #form_title {
-            color: #ffffff; font-size: 17px; font-weight: bold;
+            color: #0F172A;
+            font-size: 26px;
+            font-weight: 700;
             letter-spacing: 1px;
         }
-        #field_label { color: #7890a8; font-size: 12px; letter-spacing: 1px; }
-        #hint { color: #7890a8; font-size: 12px; }
-        #check { color: #7890a8; font-size: 12px; }
+        #brand_desc {
+            color: #334155;
+            font-size: 18px;
+            font-weight: 500;
+            line-height: 150%;
+        }
+        #brand_feature {
+            color: #475569;
+            font-size: 14px;
+            line-height: 175%;
+        }
+        #brand_en {
+            color: #2563EB;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+        #vdivider {
+            background-color: #E2E8F0;
+            border: none;
+        }
+
+        /* ---------- 右侧表单区 ---------- */
+        #form_panel {
+            background-color: #FFFFFF;
+        }
+        #form_title {
+            color: #0F172A;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        #field_label {
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        #hint {
+            color: #64748B;
+            font-size: 14px;
+        }
+        #status_hint {
+            color: #2563EB;
+            font-size: 14px;
+            padding-top: 4px;
+        }
+        #check {
+            color: #64748B;
+            font-size: 14px;
+            spacing: 8px;
+        }
+        #check::indicator {
+            width: 16px;
+            height: 16px;
+        }
 
         #input {
-            background-color: #000030;
-            border: 1px solid #0078a8;
-            border-radius: 6px;
-            padding: 7px 12px;
-            color: #c8d8e8;
-            selection-background-color: #00c0f0;
-            selection-color: #000018;
+            background-color: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            padding: 8px 14px;
+            color: #0F172A;
+            font-size: 15px;
+            selection-background-color: #BFDBFE;
+            selection-color: #0F172A;
         }
-        #input:focus { border-color: #00c0f0; }
+        #input:hover {
+            border-color: #94A3B8;
+            background-color: #FFFFFF;
+        }
+        #input:focus {
+            border: 1.5px solid #2563EB;
+            background-color: #FFFFFF;
+        }
 
         #primary_btn {
-            background-color: #00c0f0;
-            color: #000018;
-            border: 1px solid #00c0f0;
-            border-radius: 6px;
-            font-size: 14px; font-weight: bold; letter-spacing: 3px;
+            background-color: #2563EB;
+            color: #FFFFFF;
+            border: 1px solid #2563EB;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 2px;
         }
-        #primary_btn:hover { background-color: #ffffff; border-color: #ffffff; }
-        #primary_btn:pressed { background-color: #0078a8; color: #ffffff; }
+        #primary_btn:hover {
+            background-color: #1D4ED8;
+            border-color: #1D4ED8;
+        }
+        #primary_btn:pressed {
+            background-color: #1E40AF;
+        }
 
         #secondary_btn {
-            background-color: transparent;
-            color: #00c0f0;
-            border: 1px solid #00c0f0;
-            border-radius: 6px;
-            font-size: 14px; font-weight: bold; letter-spacing: 3px;
+            background-color: #FFFFFF;
+            color: #334155;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 2px;
         }
         #secondary_btn:hover {
-            background-color: rgba(0, 192, 240, 0.14);
-            color: #ffffff;
+            background-color: #F8FAFC;
+            color: #2563EB;
+            border-color: #2563EB;
         }
-        #secondary_btn:pressed { background-color: #00c0f0; color: #000018; }
+        #secondary_btn:pressed {
+            background-color: #EFF6FF;
+        }
+
+        QMessageBox {
+            background-color: #FFFFFF;
+            font-size: 15px;
+        }
+        QMessageBox QLabel {
+            font-size: 15px;
+        }
+        QMessageBox QPushButton {
+            background-color: #2563EB;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 6px;
+            padding: 7px 20px;
+            min-width: 76px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        QMessageBox QPushButton:hover {
+            background-color: #1D4ED8;
+        }
         """)
 
 
@@ -355,6 +440,8 @@ if __name__ == "__main__":
     import sys
     from PyQt5.QtWidgets import QApplication
 
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
     app = QApplication(sys.argv)
     win = LoginWindow()
     if win.exec_() == QDialog.Accepted:

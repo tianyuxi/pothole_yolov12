@@ -71,7 +71,7 @@
  [],
  False,
  False,
- 1797506470,
+ 1797520322,
  [('runw.exe',
    'E:\\code\\YOLOv12\\pothole_yolov12\\venv\\lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\runw.exe',
    'EXECUTABLE')],

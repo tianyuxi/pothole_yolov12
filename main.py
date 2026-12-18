@@ -229,13 +229,19 @@ class MainWindow(QMainWindow, UiMainWindow):
         self._drag_offset = None
 
     def _apply_styles(self):
-        """套用按钮配色等样式（在 setupUi 之后调用）。"""
-        self.image_btn.setStyleSheet(create_button("🖼  图片检测", "#7b61ff"))
-        self.video_btn.setStyleSheet(create_button("🎬  视频检测", COLORS["accent"]))
-        self.camera_btn.setStyleSheet(create_button("📷  摄像头检测", "#a371f7"))
-        self.stop_btn.setStyleSheet(create_button("⏹  停止检测", COLORS["danger"]))
-        self.save_btn.setStyleSheet(create_button("💾  保存结果", COLORS["success"]))
-        self.clear_btn.setStyleSheet(create_button("清空", COLORS["text_dim"]))
+        """套用按钮层级配色（在 setupUi 之后调用）。"""
+        self.image_btn.setStyleSheet(
+            create_button("🖼  图片检测", COLORS["accent"], variant="primary"))
+        self.video_btn.setStyleSheet(
+            create_button("🎬  视频检测", COLORS["accent"], variant="secondary"))
+        self.camera_btn.setStyleSheet(
+            create_button("📷  摄像头检测", COLORS["accent"], variant="secondary"))
+        self.stop_btn.setStyleSheet(
+            create_button("⏹  停止检测", COLORS["danger"], variant="danger"))
+        self.save_btn.setStyleSheet(
+            create_button("💾  保存结果", COLORS["success"], variant="success"))
+        self.clear_btn.setStyleSheet(
+            create_button("清空列表", COLORS["text_dim"], variant="ghost"))
 
     # -----------------------------------------------------------------
     # 信号连接
@@ -258,18 +264,18 @@ class MainWindow(QMainWindow, UiMainWindow):
         # 模型下拉
         self.model_combo.currentTextChanged.connect(self.on_model_changed)
 
-        # 窗口控制
+        # 窗口控制（修复原 close_btn 误连 closeEvent 的问题）
         self.min_btn.clicked.connect(self.showMinimized)
         self.max_btn.clicked.connect(self.toggle_maximize)
-        self.close_btn.clicked.connect(self.closeEvent)
+        self.close_btn.clicked.connect(self.close)
 
-        # 标题栏拖动
-        self._title_label = self.findChild(QLabel, "title")
-        if self._title_label is not None:
-            self._title_label.mousePressEvent = self.mouse_press_event
-            self._title_label.mouseMoveEvent = self.mouse_move_event
+        # 整条标题栏支持拖动与双击最大化
+        self.titlebar.mousePressEvent = self.mouse_press_event
+        self.titlebar.mouseMoveEvent = self.mouse_move_event
+        self.titlebar.mouseDoubleClickEvent = lambda e: self.toggle_maximize()
 
         self.user_label.setText("👤 %s" % self.username)
+        self.fps_label.setVisible(False)
 
     # -----------------------------------------------------------------
     # 参数联动
@@ -502,8 +508,10 @@ class MainWindow(QMainWindow, UiMainWindow):
             ]
             for col, text in enumerate(items):
                 item = QTableWidgetItem(text)
-                if col == 2:
+                if col in (0, 2):
                     item.setTextAlignment(Qt.AlignCenter)
+                else:
+                    item.setTextAlignment(Qt.AlignVCenter | Qt.AlignLeft)
                 self.results_table.setItem(row, col, item)
         self.count_label.setText("目标数: %d" % len(detections))
         if detections:
@@ -569,7 +577,12 @@ class MainWindow(QMainWindow, UiMainWindow):
             "(%.1f, %.1f)" % (x, y),
         ]
         for col, text in enumerate(items):
-            self.results_table.setItem(row, col, QTableWidgetItem(text))
+            item = QTableWidgetItem(text)
+            if col in (0, 2):
+                item.setTextAlignment(Qt.AlignCenter)
+            else:
+                item.setTextAlignment(Qt.AlignVCenter | Qt.AlignLeft)
+            self.results_table.setItem(row, col, item)
 
     def clear_results(self):
         """清空表格与画面。"""
@@ -655,6 +668,8 @@ class MainWindow(QMainWindow, UiMainWindow):
 # 程序入口
 # =====================================================================
 def main():
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
 

@@ -3,52 +3,42 @@
 UiMain.py
 ======================================================================
 基于深度学习 YOLOv12 的道路坑洼识别检测系统 —— 主界面 UI 定义文件
+风格：现代浅色极简风（Fluent / macOS 质感 · 舒适大字号版）
 
-按 Qt Designer 生成的 `UiMain` 类结构编写，
 只负责「界面构建 + 样式」，不包含任何业务逻辑。
 业务逻辑全部位于 main.py 的 `MainWindow` 类中。
-
-界面布局（对照原版设计）：
-    ┌───────────────────────────────────────────────────────┐
-    │  ◈ 标题栏                                            │
-    ├───────────────────────────────────────────────────────┤
-    │  [模型下拉]  [置信度滑块][数值]  [IoU滑块][数值]      │  ← 顶部工具条
-    ├───────────────────────────┬───────────────────────────┤
-    │                           │                           │
-    │      原始画面 ORIGINAL     │    检测结果 DETECTION      │  ← 双画面
-    │                           │                           │
-    ├───────────────────────────┴───────────────────────────┤
-    │  [图片][视频][摄像头][停止][保存]                      │  ← 操作按钮行
-    ├───────────────────────────────────────────────────────┤
-    │  检测结果明细表格                                        │  ← 结果表格
-    └───────────────────────────────────────────────────────┘
-    │  状态栏                                               │
 ======================================================================
 """
 
 from PyQt5.QtCore import Qt, QSize
 from PyQt5.QtWidgets import (
     QWidget, QLabel, QPushButton, QSlider, QDoubleSpinBox, QComboBox,
-    QTableWidget, QTableWidgetItem, QHeaderView, QFrame, QHBoxLayout,
+    QTableWidget, QHeaderView, QFrame, QHBoxLayout,
     QVBoxLayout, QGridLayout, QSizePolicy, QStatusBar,
 )
 
 # ---------------------------------------------------------------------
-# 全局配色
+# 全局配色（Fluent / macOS 浅色极简体系）
 # ---------------------------------------------------------------------
 COLORS = {
-    "bg": "#000018",           # 主背景（深海军蓝）
-    "panel": "#000030",        # 面板背景
-    "panel_light": "#0a0a3a",  # 次级面板
-    "border": "#00c0f0",       # 主边框 / 强调色（青）
-    "border_soft": "#0078a8",  # 次要边框
-    "text": "#c8d8e8",         # 正文
-    "text_dim": "#7890a8",     # 次要文字
-    "accent": "#00c0f0",       # 青色
-    "accent2": "#7b61ff",      # 紫色
-    "success": "#30d890",      # 绿色
-    "warning": "#d29922",      # 黄色
-    "danger": "#f85149",       # 红色
+    "bg": "#F3F5F9",            # 画布背景（浅冷灰）
+    "panel": "#FFFFFF",         # 卡片背景（纯白）
+    "panel_light": "#F8FAFC",   # 次级浅灰表面（表头/输入框/斑马纹）
+    "canvas_bg": "#F1F5F9",     # 图像等待区底色
+    "border": "#E2E8F0",        # 卡片细边框
+    "border_soft": "#CBD5E1",   # 控件默认边框 / 外框线
+    "divider": "#E2E8F0",       # 分割线
+    "text": "#0F172A",          # 主文字（深石板灰）
+    "text_dim": "#64748B",      # 次要文字
+    "accent": "#2563EB",        # 主强调色（商务钴蓝）
+    "accent_hover": "#1D4ED8",  # 主色悬停
+    "accent_soft": "#EFF6FF",   # 浅蓝徽章底色
+    "accent2": "#475569",       # 次级中性色
+    "success": "#10B981",       # 成功绿
+    "success_soft": "#ECFDF5",  # 浅绿底色
+    "warning": "#F59E0B",       # 警示橙
+    "danger": "#EF4444",        # 危险红
+    "danger_soft": "#FEF2F2",   # 浅红底色
 }
 
 
@@ -58,7 +48,7 @@ def _hex_to_rgb(h):
 
 
 def lighten_color(color, amount=10):
-    """将十六进制颜色按百分比提亮，用于 hover 效果。"""
+    """将十六进制颜色按百分比提亮。"""
     r, g, b = _hex_to_rgb(color)
     r = min(255, int(r + (255 - r) * amount / 100))
     g = min(255, int(g + (255 - g) * amount / 100))
@@ -66,35 +56,149 @@ def lighten_color(color, amount=10):
     return "#%02x%02x%02x" % (r, g, b)
 
 
-def create_button(text, color=COLORS["border"]):
-    """生成科幻风按钮样式表（带发光边框 + hover 辉光）。"""
-    hover = lighten_color(color, 20)
-    return """
+def darken_color(color, amount=12):
+    """将十六进制颜色按百分比压暗，用于主按钮 hover/pressed。"""
+    r, g, b = _hex_to_rgb(color)
+    r = max(0, int(r * (100 - amount) / 100))
+    g = max(0, int(g * (100 - amount) / 100))
+    b = max(0, int(b * (100 - amount) / 100))
+    return "#%02x%02x%02x" % (r, g, b)
+
+
+def create_button(text, color=COLORS["accent"], variant="secondary"):
+    """生成现代浅色极简风按钮样式表（大字号）。"""
+    if variant == "primary":
+        hover = darken_color(color, 12)
+        pressed = darken_color(color, 22)
+        return f"""
+        QPushButton {{
+            background-color: {color};
+            color: #FFFFFF;
+            border: 1px solid {color};
+            border-radius: 8px;
+            padding: 8px 20px;
+            font-size: 15px;
+            font-weight: 600;
+        }}
+        QPushButton:hover {{
+            background-color: {hover};
+            border-color: {hover};
+        }}
+        QPushButton:pressed {{
+            background-color: {pressed};
+            border-color: {pressed};
+        }}
+        QPushButton:disabled {{
+            background-color: #E2E8F0;
+            border-color: #E2E8F0;
+            color: #94A3B8;
+        }}
+        """
+
+    if variant == "danger":
+        return f"""
+        QPushButton {{
+            background-color: {COLORS['danger_soft']};
+            color: {COLORS['danger']};
+            border: 1px solid #FECACA;
+            border-radius: 8px;
+            padding: 8px 20px;
+            font-size: 15px;
+            font-weight: 600;
+        }}
+        QPushButton:hover {{
+            background-color: {COLORS['danger']};
+            color: #FFFFFF;
+            border-color: {COLORS['danger']};
+        }}
+        QPushButton:pressed {{
+            background-color: #DC2626;
+            color: #FFFFFF;
+            border-color: #DC2626;
+        }}
+        QPushButton:disabled {{
+            background-color: #F8FAFC;
+            border-color: #E2E8F0;
+            color: #CBD5E1;
+        }}
+        """
+
+    if variant == "success":
+        return f"""
+        QPushButton {{
+            background-color: {COLORS['success_soft']};
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            border-radius: 8px;
+            padding: 8px 20px;
+            font-size: 15px;
+            font-weight: 600;
+        }}
+        QPushButton:hover {{
+            background-color: {COLORS['success']};
+            color: #FFFFFF;
+            border-color: {COLORS['success']};
+        }}
+        QPushButton:pressed {{
+            background-color: #059669;
+            color: #FFFFFF;
+            border-color: #059669;
+        }}
+        QPushButton:disabled {{
+            background-color: #F8FAFC;
+            border-color: #E2E8F0;
+            color: #CBD5E1;
+        }}
+        """
+
+    if variant == "ghost":
+        return f"""
+        QPushButton {{
+            background-color: transparent;
+            color: {COLORS['text_dim']};
+            border: 1px solid {COLORS['border']};
+            border-radius: 6px;
+            padding: 4px 12px;
+            font-size: 14px;
+            font-weight: 500;
+        }}
+        QPushButton:hover {{
+            background-color: #F1F5F9;
+            color: {COLORS['text']};
+            border-color: {COLORS['border_soft']};
+        }}
+        QPushButton:pressed {{
+            background-color: #E2E8F0;
+        }}
+        """
+
+    # 默认 secondary：白底细框，悬停柔蓝
+    return f"""
     QPushButton {{
-        border: 1px solid {color};
-        color: {color};
-        border-radius: 6px;
-        background-color: transparent;
-        padding: 8px 18px;
-        font-size: 14px;
-        font-weight: bold;
-        letter-spacing: 1px;
+        background-color: #FFFFFF;
+        color: {COLORS['text']};
+        border: 1px solid {COLORS['border_soft']};
+        border-radius: 8px;
+        padding: 8px 20px;
+        font-size: 15px;
+        font-weight: 600;
     }}
     QPushButton:hover {{
-        background-color: {hover};
-        color: #ffffff;
-        border: 1px solid {color};
+        background-color: {COLORS['accent_soft']};
+        color: {color};
+        border-color: {color};
     }}
     QPushButton:pressed {{
-        background-color: {color};
-        color: #0d1117;
+        background-color: #DBEAFE;
+        color: {COLORS['accent_hover']};
+        border-color: {COLORS['accent_hover']};
     }}
     QPushButton:disabled {{
-        border: 1px solid #30363d;
-        color: #484f58;
-        background-color: transparent;
+        background-color: #F8FAFC;
+        border-color: #E2E8F0;
+        color: #CBD5E1;
     }}
-    """.format(color=color, hover=hover)
+    """
 
 
 class UiMainWindow(object):
@@ -102,8 +206,8 @@ class UiMainWindow(object):
 
     def setupUi(self, MainWindow):
         MainWindow.setObjectName("MainWindow")
-        MainWindow.resize(1280, 860)
-        MainWindow.setMinimumSize(QSize(1060, 720))
+        MainWindow.resize(1400, 920)
+        MainWindow.setMinimumSize(QSize(1160, 780))
 
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName("centralwidget")
@@ -111,20 +215,21 @@ class UiMainWindow(object):
 
         # ---------------- 根布局 ----------------
         root = QVBoxLayout(self.centralwidget)
-        root.setContentsMargins(0, 0, 0, 0)
+        root.setContentsMargins(1, 1, 1, 1)
         root.setSpacing(0)
 
-        root.addWidget(self._build_titlebar(MainWindow))
+        self.titlebar = self._build_titlebar(MainWindow)
+        root.addWidget(self.titlebar)
 
         body = QVBoxLayout()
-        body.setContentsMargins(10, 8, 10, 6)
-        body.setSpacing(8)
+        body.setContentsMargins(16, 14, 16, 12)
+        body.setSpacing(12)
         root.addLayout(body, 1)
 
         body.addWidget(self._build_toolbar())
-        body.addWidget(self._build_views(), 1)
+        body.addWidget(self._build_views(), 5)
         body.addWidget(self._build_actions())
-        body.addWidget(self._build_table(), 1)
+        body.addWidget(self._build_table(), 3)
 
         # ---------------- 状态栏 ----------------
         self.status_bar = QStatusBar(MainWindow)
@@ -140,11 +245,11 @@ class UiMainWindow(object):
     def _build_titlebar(self, MainWindow):
         frame = QFrame(MainWindow)
         frame.setObjectName("titlebar")
-        frame.setFixedHeight(46)
+        frame.setFixedHeight(56)
 
         lay = QHBoxLayout(frame)
-        lay.setContentsMargins(14, 5, 8, 5)
-        lay.setSpacing(10)
+        lay.setContentsMargins(18, 0, 14, 0)
+        lay.setSpacing(12)
 
         logo = QLabel("◈", frame)
         logo.setObjectName("logo")
@@ -154,7 +259,7 @@ class UiMainWindow(object):
         title.setObjectName("title")
         lay.addWidget(title)
 
-        sub = QLabel("POTHOLE DETECTION SYSTEM", frame)
+        sub = QLabel("POTHOLE DETECTION", frame)
         sub.setObjectName("subtitle")
         lay.addWidget(sub)
 
@@ -168,12 +273,18 @@ class UiMainWindow(object):
         self.user_label.setObjectName("user_label")
         lay.addWidget(self.user_label)
 
+        sep = QFrame(frame)
+        sep.setObjectName("vline")
+        sep.setFixedSize(1, 20)
+        lay.addWidget(sep)
+
         self.min_btn = QPushButton("─", frame)
         self.max_btn = QPushButton("☐", frame)
         self.close_btn = QPushButton("✕", frame)
         for b in (self.min_btn, self.max_btn, self.close_btn):
             b.setObjectName("window_btn")
-            b.setFixedSize(34, 28)
+            b.setFixedSize(36, 30)
+            b.setCursor(Qt.PointingHandCursor)
             lay.addWidget(b)
 
         self.close_btn.setObjectName("close_btn")
@@ -186,14 +297,15 @@ class UiMainWindow(object):
         panel = QFrame()
         panel.setObjectName("panel")
         lay = QHBoxLayout(panel)
-        lay.setContentsMargins(14, 10, 14, 12)
-        lay.setSpacing(14)
+        lay.setContentsMargins(16, 12, 16, 12)
+        lay.setSpacing(12)
 
-        # ---- 模型 ----
-        lay.addWidget(self._field_label("模型"))
+        # ---- 模型选择 ----
+        lay.addWidget(self._field_label("检测模型"))
         self.model_combo = QComboBox()
         self.model_combo.setObjectName("combo")
-        self.model_combo.setMinimumWidth(140)
+        self.model_combo.setMinimumWidth(134)
+        self.model_combo.setFixedHeight(38)
         for name in ("yolo12n", "yolo12s", "yolo12m",
                      "yolo12b", "yolo12l", "yolo12x"):
             self.model_combo.addItem(name)
@@ -201,17 +313,18 @@ class UiMainWindow(object):
 
         self.model_desc = QLabel("轻量化模型，速度快")
         self.model_desc.setObjectName("hint")
-        self.model_desc.setMinimumWidth(150)
+        self.model_desc.setMinimumWidth(110)
+        self.model_desc.setMaximumWidth(185)
         lay.addWidget(self.model_desc)
 
-        # 分隔线
-        sep = QFrame()
-        sep.setObjectName("vline")
-        sep.setFixedWidth(1)
-        lay.addWidget(sep)
+        sep1 = QFrame()
+        sep1.setObjectName("vline")
+        sep1.setFixedSize(1, 24)
+        lay.addWidget(sep1)
 
         # ---- 置信度 ----
-        self.confidence_label = self._field_label("置信度")
+        self.confidence_label = self._field_label("置信度阈值: 0.25")
+        self.confidence_label.setMinimumWidth(128)
         lay.addWidget(self.confidence_label)
 
         self.confidence_slider = QSlider(Qt.Horizontal)
@@ -219,8 +332,8 @@ class UiMainWindow(object):
         self.confidence_slider.setRange(1, 100)
         self.confidence_slider.setValue(25)
         self.confidence_slider.setSingleStep(1)
-        self.confidence_slider.setMinimumWidth(180)
-        lay.addWidget(self.confidence_slider)
+        self.confidence_slider.setMinimumWidth(100)
+        lay.addWidget(self.confidence_slider, 1)
 
         self.confidence_spinbox = QDoubleSpinBox()
         self.confidence_spinbox.setObjectName("spinbox")
@@ -228,11 +341,17 @@ class UiMainWindow(object):
         self.confidence_spinbox.setSingleStep(0.01)
         self.confidence_spinbox.setDecimals(2)
         self.confidence_spinbox.setValue(0.25)
-        self.confidence_spinbox.setFixedWidth(72)
+        self.confidence_spinbox.setFixedSize(84, 38)
         lay.addWidget(self.confidence_spinbox)
 
+        sep2 = QFrame()
+        sep2.setObjectName("vline")
+        sep2.setFixedSize(1, 24)
+        lay.addWidget(sep2)
+
         # ---- IoU ----
-        self.iou_label = self._field_label("IoU")
+        self.iou_label = self._field_label("IoU 阈值: 0.70")
+        self.iou_label.setMinimumWidth(112)
         lay.addWidget(self.iou_label)
 
         self.iou_slider = QSlider(Qt.Horizontal)
@@ -240,8 +359,8 @@ class UiMainWindow(object):
         self.iou_slider.setRange(1, 100)
         self.iou_slider.setValue(70)
         self.iou_slider.setSingleStep(1)
-        self.iou_slider.setMinimumWidth(180)
-        lay.addWidget(self.iou_slider)
+        self.iou_slider.setMinimumWidth(100)
+        lay.addWidget(self.iou_slider, 1)
 
         self.iou_spinbox = QDoubleSpinBox()
         self.iou_spinbox.setObjectName("spinbox")
@@ -249,10 +368,9 @@ class UiMainWindow(object):
         self.iou_spinbox.setSingleStep(0.01)
         self.iou_spinbox.setDecimals(2)
         self.iou_spinbox.setValue(0.70)
-        self.iou_spinbox.setFixedWidth(72)
+        self.iou_spinbox.setFixedSize(84, 38)
         lay.addWidget(self.iou_spinbox)
 
-        lay.addStretch(1)
         return panel
 
     @staticmethod
@@ -269,49 +387,54 @@ class UiMainWindow(object):
         container.setObjectName("views_container")
         grid = QGridLayout(container)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(10)
+        grid.setSpacing(12)
 
-        # --- 原始画面 ---
-        left_box = QFrame()
-        left_box.setObjectName("view_box")
-        lv = QVBoxLayout(left_box)
-        lv.setContentsMargins(12, 9, 12, 11)
-        lv.setSpacing(7)
-
-        cap = QLabel("原始画面  ORIGINAL")
-        cap.setObjectName("view_caption")
-        lv.addWidget(cap)
-
-        self.original_image_label = QLabel("等待检测画面...")
-        self.original_image_label.setObjectName("image_label")
-        self.original_image_label.setAlignment(Qt.AlignCenter)
-        self.original_image_label.setMinimumSize(QSize(380, 260))
-        self.original_image_label.setSizePolicy(
-            QSizePolicy.Expanding, QSizePolicy.Expanding)
-        lv.addWidget(self.original_image_label, 1)
+        left_box, self.original_image_label = self._create_view_card(
+            "原始画面", "ORIGINAL", "#94A3B8"
+        )
         grid.addWidget(left_box, 0, 0)
 
-        # --- 检测结果 ---
-        right_box = QFrame()
-        right_box.setObjectName("view_box")
-        rv = QVBoxLayout(right_box)
-        rv.setContentsMargins(12, 9, 12, 11)
-        rv.setSpacing(7)
-
-        cap2 = QLabel("检测结果  DETECTION")
-        cap2.setObjectName("view_caption")
-        rv.addWidget(cap2)
-
-        self.result_image_label = QLabel("等待检测画面...")
-        self.result_image_label.setObjectName("image_label")
-        self.result_image_label.setAlignment(Qt.AlignCenter)
-        self.result_image_label.setMinimumSize(QSize(380, 260))
-        self.result_image_label.setSizePolicy(
-            QSizePolicy.Expanding, QSizePolicy.Expanding)
-        rv.addWidget(self.result_image_label, 1)
+        right_box, self.result_image_label = self._create_view_card(
+            "检测结果", "DETECTION", COLORS["accent"]
+        )
         grid.addWidget(right_box, 0, 1)
 
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
         return container
+
+    def _create_view_card(self, title_text, tag_text, dot_color):
+        box = QFrame()
+        box.setObjectName("view_box")
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(14, 12, 14, 14)
+        lay.setSpacing(10)
+
+        header = QHBoxLayout()
+        header.setSpacing(8)
+
+        dot = QLabel("●")
+        dot.setStyleSheet(f"color: {dot_color}; font-size: 11px; background: transparent;")
+        header.addWidget(dot)
+
+        cap = QLabel(title_text)
+        cap.setObjectName("view_caption")
+        header.addWidget(cap)
+
+        tag = QLabel(tag_text)
+        tag.setObjectName("view_tag")
+        header.addWidget(tag)
+        header.addStretch(1)
+        lay.addLayout(header)
+
+        img_label = QLabel("等待加载检测画面...")
+        img_label.setObjectName("image_label")
+        img_label.setAlignment(Qt.AlignCenter)
+        img_label.setMinimumSize(QSize(400, 280))
+        img_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        lay.addWidget(img_label, 1)
+
+        return box, img_label
 
     # -----------------------------------------------------------------
     # 操作按钮行
@@ -320,7 +443,7 @@ class UiMainWindow(object):
         panel = QFrame()
         panel.setObjectName("panel")
         lay = QHBoxLayout(panel)
-        lay.setContentsMargins(14, 10, 14, 11)
+        lay.setContentsMargins(16, 10, 16, 10)
         lay.setSpacing(10)
 
         self.image_btn = QPushButton("🖼  图片检测")
@@ -329,18 +452,29 @@ class UiMainWindow(object):
         self.stop_btn = QPushButton("⏹  停止检测")
         self.save_btn = QPushButton("💾  保存结果")
 
-        self.image_btn.setObjectName("btn_purple")
-        self.video_btn.setObjectName("btn_cyan")
-        self.camera_btn.setObjectName("btn_purple2")
+        self.image_btn.setObjectName("btn_primary")
+        self.video_btn.setObjectName("btn_secondary")
+        self.camera_btn.setObjectName("btn_secondary2")
         self.stop_btn.setObjectName("btn_danger")
         self.save_btn.setObjectName("btn_success")
 
         for b in (self.image_btn, self.video_btn, self.camera_btn,
                   self.stop_btn, self.save_btn):
-            b.setMinimumHeight(38)
-            b.setMinimumWidth(120)
+            b.setFixedHeight(42)
+            b.setMinimumWidth(134)
             b.setCursor(Qt.PointingHandCursor)
-            lay.addWidget(b)
+
+        lay.addWidget(self.image_btn)
+        lay.addWidget(self.video_btn)
+        lay.addWidget(self.camera_btn)
+
+        sep = QFrame()
+        sep.setObjectName("vline")
+        sep.setFixedSize(1, 24)
+        lay.addWidget(sep)
+
+        lay.addWidget(self.stop_btn)
+        lay.addWidget(self.save_btn)
 
         lay.addStretch(1)
 
@@ -358,41 +492,54 @@ class UiMainWindow(object):
         panel = QFrame()
         panel.setObjectName("panel")
         lay = QVBoxLayout(panel)
-        lay.setContentsMargins(14, 10, 14, 12)
-        lay.setSpacing(9)
+        lay.setContentsMargins(16, 12, 16, 14)
+        lay.setSpacing(10)
 
         head = QHBoxLayout()
+        head.setSpacing(10)
+
         title = QLabel("检测结果明细")
         title.setObjectName("panel_title")
         head.addWidget(title)
 
         self.count_label = QLabel("目标数: 0")
-        self.count_label.setObjectName("fps_label")
+        self.count_label.setObjectName("count_badge")
         head.addWidget(self.count_label)
 
-        self.clear_btn = QPushButton("清空")
+        head.addStretch(1)
+
+        self.clear_btn = QPushButton("清空列表")
         self.clear_btn.setObjectName("btn_small")
-        self.clear_btn.setFixedSize(64, 25)
+        self.clear_btn.setFixedHeight(32)
         self.clear_btn.setCursor(Qt.PointingHandCursor)
         head.addWidget(self.clear_btn)
-        head.addStretch(1)
         lay.addLayout(head)
 
         self.results_table = QTableWidget(0, 4)
         self.results_table.setObjectName("table")
         self.results_table.setHorizontalHeaderLabels(
-            ["序号", "类别", "置信度", "坐标 (x, y)"])
+            ["序号", "类别", "置信度", "中心坐标 (x, y)"])
         self.results_table.verticalHeader().setVisible(False)
+        self.results_table.verticalHeader().setDefaultSectionSize(42)
         self.results_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.results_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.results_table.setSelectionMode(QTableWidget.SingleSelection)
         self.results_table.setAlternatingRowColors(True)
-        hh = self.results_table.horizontalHeader()
-        hh.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        hh.setSectionResizeMode(1, QHeaderView.Stretch)
-        hh.setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        hh.setSectionResizeMode(3, QHeaderView.Stretch)
-        lay.addWidget(self.results_table, 1)
+        self.results_table.setShowGrid(False)
+        self.results_table.setFocusPolicy(Qt.NoFocus)
 
+        hh = self.results_table.horizontalHeader()
+        hh.setHighlightSections(False)
+        hh.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        hh.setFixedHeight(42)
+        hh.setSectionResizeMode(0, QHeaderView.Fixed)
+        self.results_table.setColumnWidth(0, 84)
+        hh.setSectionResizeMode(1, QHeaderView.Stretch)
+        hh.setSectionResizeMode(2, QHeaderView.Fixed)
+        self.results_table.setColumnWidth(2, 136)
+        hh.setSectionResizeMode(3, QHeaderView.Stretch)
+
+        lay.addWidget(self.results_table, 1)
         return panel
 
     # -----------------------------------------------------------------
@@ -402,7 +549,7 @@ class UiMainWindow(object):
         MainWindow.setWindowTitle("YOLOv12 道路坑洼识别检测系统")
 
     # -----------------------------------------------------------------
-    # 样式表
+    # 全局样式表（Fluent / macOS 浅色极简 · 大字号）
     # -----------------------------------------------------------------
     @staticmethod
     def build_stylesheet():
@@ -412,165 +559,335 @@ class UiMainWindow(object):
         QWidget {{
             background-color: {c['bg']};
             color: {c['text']};
-            font-family: "Microsoft YaHei", "微软雅黑", "Segoe UI", sans-serif;
-            font-size: 13px;
+            font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+            font-size: 15px;
         }}
-        QMainWindow {{ background-color: {c['bg']}; }}
+        QMainWindow {{
+            background-color: {c['border_soft']};
+        }}
+        #centralwidget {{
+            background-color: {c['bg']};
+            border: 1px solid {c['border_soft']};
+        }}
+        #views_container {{
+            background-color: transparent;
+        }}
+        QLabel {{
+            background-color: transparent;
+        }}
 
         /* ---------- 标题栏 ---------- */
         #titlebar {{
             background-color: {c['panel']};
-            border-bottom: 1px solid {c['border_soft']};
+            border-bottom: 1px solid {c['border']};
         }}
-        #logo {{ color: {c['accent']}; font-size: 22px; }}
+        #logo {{
+            color: {c['accent']};
+            font-size: 24px;
+            font-weight: bold;
+        }}
         #title {{
-            color: #ffffff; font-size: 16px; font-weight: bold;
-            letter-spacing: 1px;
+            color: {c['text']};
+            font-size: 18px;
+            font-weight: 700;
         }}
         #subtitle {{
-            color: {c['accent']}; font-size: 11px; letter-spacing: 2px;
-            background-color: rgba(0, 212, 255, 0.08);
-            border: 1px solid {c['border_soft']};
-            border-radius: 3px; padding: 3px 8px;
-        }}
-        #user_label {{ color: {c['success']}; font-size: 12px; }}
-        #window_btn {{
-            background-color: transparent; border: 1px solid {c['border_soft']};
-            color: {c['text_dim']}; border-radius: 4px; font-size: 14px;
-        }}
-        #window_btn:hover {{
-            background-color: {c['border_soft']}; color: #ffffff;
-        }}
-        #close_btn {{
-            background-color: transparent; border: 1px solid {c['danger']};
-            color: {c['danger']}; border-radius: 4px; font-size: 14px;
-        }}
-        #close_btn:hover {{ background-color: {c['danger']}; color: #ffffff; }}
-
-        /* ---------- 面板 ---------- */
-        #panel {{
-            background-color: {c['panel']};
-            border: 1px solid {c['border_soft']};
-            border-radius: 8px;
-        }}
-        #panel_title {{
-            color: {c['accent']}; font-size: 14px; font-weight: bold;
+            color: {c['accent']};
+            font-size: 12px;
+            font-weight: 600;
             letter-spacing: 1px;
+            background-color: {c['accent_soft']};
+            border: 1px solid #BFDBFE;
+            border-radius: 5px;
+            padding: 3px 10px;
         }}
-        #field_label {{
-            color: {c['text_dim']}; font-size: 12px; letter-spacing: 1px;
-        }}
-        #hint {{ color: {c['text_dim']}; font-size: 11px; }}
-        #vline {{ background-color: {c['border_soft']}; border: none; }}
-        #result_info {{
-            color: {c['text_dim']}; font-size: 12px;
-            border: 1px dashed {c['border_soft']}; border-radius: 5px;
-            padding: 6px 12px; background-color: {c['panel_light']};
+        #user_label {{
+            color: {c['text_dim']};
+            font-size: 14px;
+            font-weight: 500;
+            padding: 4px 12px;
+            background-color: {c['panel_light']};
+            border: 1px solid {c['border']};
+            border-radius: 14px;
         }}
         #fps_label {{
-            color: {c['success']}; font-size: 12px;
-            border: 1px solid {c['border_soft']}; border-radius: 3px;
-            padding: 2px 8px;
+            color: #059669;
+            font-size: 14px;
+            font-weight: 600;
+            background-color: {c['success_soft']};
+            border: 1px solid #A7F3D0;
+            border-radius: 14px;
+            padding: 4px 12px;
+        }}
+        #window_btn {{
+            background-color: transparent;
+            border: none;
+            color: {c['text_dim']};
+            border-radius: 6px;
+            font-size: 15px;
+        }}
+        #window_btn:hover {{
+            background-color: #F1F5F9;
+            color: {c['text']};
+        }}
+        #close_btn {{
+            background-color: transparent;
+            border: none;
+            color: {c['text_dim']};
+            border-radius: 6px;
+            font-size: 15px;
+        }}
+        #close_btn:hover {{
+            background-color: {c['danger']};
+            color: #FFFFFF;
+        }}
+
+        /* ---------- 卡片与面板 ---------- */
+        #panel {{
+            background-color: {c['panel']};
+            border: 1px solid {c['border']};
+            border-radius: 10px;
+        }}
+        #panel_title {{
+            color: {c['text']};
+            font-size: 16px;
+            font-weight: 700;
+        }}
+        #count_badge {{
+            color: {c['accent']};
+            font-size: 14px;
+            font-weight: 600;
+            background-color: {c['accent_soft']};
+            border: 1px solid #BFDBFE;
+            border-radius: 12px;
+            padding: 3px 12px;
+        }}
+        #field_label {{
+            color: {c['text']};
+            font-size: 14px;
+            font-weight: 600;
+        }}
+        #hint {{
+            color: {c['text_dim']};
+            font-size: 13px;
+        }}
+        #vline {{
+            background-color: {c['divider']};
+            border: none;
+        }}
+        #result_info {{
+            color: {c['text_dim']};
+            font-size: 14px;
+            background-color: {c['panel_light']};
+            border: 1px solid {c['border']};
+            border-radius: 16px;
+            padding: 6px 16px;
         }}
 
         /* ---------- 下拉框 ---------- */
         #combo {{
             background-color: {c['panel_light']};
             border: 1px solid {c['border_soft']};
-            border-radius: 5px; padding: 6px 10px; color: {c['text']};
-        }}
-        #combo:hover {{ border-color: {c['accent']}; }}
-        #combo QAbstractItemView {{
-            background-color: {c['panel']};
-            border: 1px solid {c['border_soft']};
-            selection-background-color: {c['border_soft']};
+            border-radius: 7px;
+            padding: 4px 12px;
             color: {c['text']};
+            font-size: 14px;
+            font-weight: 600;
+        }}
+        #combo:hover {{
+            border-color: {c['accent']};
+            background-color: #FFFFFF;
+        }}
+        #combo:focus {{
+            border-color: {c['accent']};
+        }}
+        #combo::drop-down {{
+            border: none;
+            width: 26px;
+        }}
+        #combo QAbstractItemView {{
+            background-color: #FFFFFF;
+            border: 1px solid {c['border_soft']};
+            border-radius: 6px;
+            padding: 4px;
+            font-size: 14px;
+            selection-background-color: {c['accent_soft']};
+            selection-color: {c['accent']};
+            color: {c['text']};
+            outline: 0;
         }}
 
         /* ---------- 数字框 ---------- */
         #spinbox {{
             background-color: {c['panel_light']};
             border: 1px solid {c['border_soft']};
-            border-radius: 5px; padding: 4px 6px; color: {c['accent']};
+            border-radius: 7px;
+            padding: 3px 8px;
+            color: {c['text']};
+            font-size: 14px;
+            font-weight: 600;
         }}
-        #spinbox:focus {{ border-color: {c['accent']}; }}
+        #spinbox:hover {{
+            border-color: {c['accent']};
+            background-color: #FFFFFF;
+        }}
+        #spinbox:focus {{
+            border-color: {c['accent']};
+            background-color: #FFFFFF;
+        }}
 
         /* ---------- 滑块 ---------- */
+        #slider {{
+            background: transparent;
+        }}
         #slider::groove:horizontal {{
-            height: 4px; background: {c['panel_light']};
-            border: 1px solid {c['border_soft']}; border-radius: 2px;
+            height: 6px;
+            background: #E2E8F0;
+            border-radius: 3px;
         }}
         #slider::sub-page:horizontal {{
-            background: {c['accent']}; border-radius: 2px;
+            background: {c['accent']};
+            border-radius: 3px;
         }}
         #slider::handle:horizontal {{
-            background: {c['accent']}; width: 14px; height: 14px;
-            margin: -6px 0; border-radius: 7px;
-            border: 2px solid {c['panel']};
+            background: #FFFFFF;
+            width: 18px;
+            height: 18px;
+            margin: -6px 0;
+            border-radius: 9px;
+            border: 2px solid {c['accent']};
         }}
         #slider::handle:horizontal:hover {{
-            background: #ffffff; box-shadow: 0 0 8px {c['accent']};
+            background: {c['accent_soft']};
+            border: 2px solid {c['accent_hover']};
         }}
 
-        /* ---------- 画面框 ---------- */
+        /* ---------- 画面卡片 ---------- */
         #view_box {{
-            background-color: {c['panel_light']};
-            border: 1px solid {c['border_soft']}; border-radius: 6px;
+            background-color: {c['panel']};
+            border: 1px solid {c['border']};
+            border-radius: 10px;
         }}
         #view_caption {{
-            color: {c['text_dim']}; font-size: 11px; letter-spacing: 1px;
+            color: {c['text']};
+            font-size: 15px;
+            font-weight: 700;
+        }}
+        #view_tag {{
+            color: {c['text_dim']};
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background-color: {c['panel_light']};
+            border: 1px solid {c['border']};
+            border-radius: 4px;
+            padding: 2px 8px;
         }}
         #image_label {{
-            background-color: #000000;
-            border: 1px solid #16165a; border-radius: 4px;
-            color: {c['text_dim']}; font-size: 13px;
+            background-color: {c['canvas_bg']};
+            border: 1px dashed {c['border_soft']};
+            border-radius: 8px;
+            color: {c['text_dim']};
+            font-size: 15px;
         }}
 
         /* ---------- 表格 ---------- */
         #table {{
-            background-color: {c['panel_light']};
-            border: 1px solid {c['border_soft']};
-            gridline-color: #21262d;
+            background-color: {c['panel']};
+            alternate-background-color: {c['panel_light']};
+            border: 1px solid {c['border']};
+            border-radius: 8px;
             color: {c['text']};
+            font-size: 15px;
+            outline: 0;
         }}
-        #table QTableWidgetItem {{
-            padding: 4px; border-bottom: 1px solid #16165a;
+        #table::item {{
+            padding: 8px 12px;
+            border-bottom: 1px solid #F1F5F9;
         }}
-        #table QTableWidgetItem:selected {{
-            background-color: {c['border_soft']}; color: #ffffff;
+        #table::item:selected {{
+            background-color: {c['accent_soft']};
+            color: {c['accent_hover']};
         }}
         QHeaderView::section {{
-            background-color: {c['panel']};
-            color: {c['accent']}; padding: 7px;
-            border: none; border-right: 1px solid #16165a;
-            border-bottom: 1px solid {c['border_soft']};
-            font-weight: bold;
+            background-color: {c['panel_light']};
+            color: {c['text_dim']};
+            padding: 8px 12px;
+            border: none;
+            border-bottom: 1px solid {c['border']};
+            font-size: 14px;
+            font-weight: 700;
         }}
         QTableCornerButton::section {{
-            background-color: {c['panel']}; border: none;
+            background-color: {c['panel_light']};
+            border: none;
         }}
 
         /* ---------- 状态栏 ---------- */
         #status_bar {{
             background-color: {c['panel']};
             color: {c['text_dim']};
-            border-top: 1px solid {c['border_soft']};
+            border-top: 1px solid {c['border']};
+            font-size: 14px;
+            padding: 4px 12px;
         }}
-        #status_bar::item {{ border: none; }}
+        #status_bar::item {{
+            border: none;
+        }}
+
+        /* ---------- 弹窗兼容 ---------- */
+        QMessageBox {{
+            background-color: #FFFFFF;
+            font-size: 15px;
+        }}
+        QMessageBox QLabel {{
+            font-size: 15px;
+        }}
+        QMessageBox QPushButton {{
+            background-color: {c['accent']};
+            color: #FFFFFF;
+            border: none;
+            border-radius: 6px;
+            padding: 7px 20px;
+            min-width: 76px;
+            font-size: 14px;
+            font-weight: 600;
+        }}
+        QMessageBox QPushButton:hover {{
+            background-color: {c['accent_hover']};
+        }}
 
         /* ---------- 滚动条 ---------- */
         QScrollBar:vertical {{
-            background: {c['panel']}; width: 10px; margin: 0;
+            background: transparent;
+            width: 8px;
+            margin: 2px 0;
         }}
         QScrollBar::handle:vertical {{
-            background: {c['border_soft']}; border-radius: 5px; min-height: 24px;
+            background: #CBD5E1;
+            border-radius: 4px;
+            min-height: 28px;
         }}
-        QScrollBar::handle:vertical:hover {{ background: {c['accent']}; }}
-        QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
+        QScrollBar::handle:vertical:hover {{
+            background: #94A3B8;
+        }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+            height: 0;
+        }}
         QScrollBar:horizontal {{
-            background: {c['panel']}; height: 10px; margin: 0;
+            background: transparent;
+            height: 8px;
+            margin: 0 2px;
         }}
         QScrollBar::handle:horizontal {{
-            background: {c['border_soft']}; border-radius: 5px; min-width: 24px;
+            background: #CBD5E1;
+            border-radius: 4px;
+            min-width: 28px;
+        }}
+        QScrollBar::handle:horizontal:hover {{
+            background: #94A3B8;
+        }}
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
+            width: 0;
         }}
         """
