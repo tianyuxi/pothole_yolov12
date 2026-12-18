@@ -3,7 +3,7 @@
 LoginWindow.py
 ======================================================================
 基于深度学习 YOLOv12 的道路坑洼识别检测系统 —— 登录 / 注册界面
-风格：现代浅色极简风（Fluent / macOS 质感 · 舒适大字号版）
+风格：现代浅色极简风（Fluent / macOS 质感 · 登录注册分离 · 加大加粗版）
 ======================================================================
 """
 
@@ -11,9 +11,11 @@ import os
 import json
 import hashlib
 from PyQt5.QtCore import Qt, QSize
+from PyQt5.QtGui import QFont
 from PyQt5.QtWidgets import (
-    QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QHBoxLayout,
-    QFrame, QMessageBox, QCheckBox,
+    QDialog, QWidget, QLabel, QLineEdit, QPushButton,
+    QVBoxLayout, QHBoxLayout, QFrame, QMessageBox, QCheckBox,
+    QSizePolicy,
 )
 
 from app_paths import accounts_path as _accounts_path
@@ -49,22 +51,25 @@ def save_accounts(accounts):
 
 
 class LoginWindow(QDialog):
-    """登录 / 注册对话框。"""
+    """登录 / 注册分离式对话框。"""
 
     def __init__(self, parent=None):
         super(LoginWindow, self).__init__(parent)
         self.setWindowTitle("用户登录 - YOLOv12 道路坑洼识别检测系统")
-        self.setFixedSize(QSize(740, 510))
+        self.setFixedSize(QSize(860, 630))
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
+        self.setFont(QFont("Microsoft YaHei", 11))
 
         self.accounts = load_accounts()
         self.logged_in_user = None
+        self.mode = "login"
 
         self._build_ui()
         self._apply_style()
+        self.switch_mode("login")
 
     # -----------------------------------------------------------------
-    # 界面
+    # 界面构建
     # -----------------------------------------------------------------
     def _build_ui(self):
         root = QHBoxLayout(self)
@@ -82,18 +87,23 @@ class LoginWindow(QDialog):
 
     # -----------------------------------------------------------------
     def _build_left_panel(self):
-        """左侧品牌区：淡雾蓝极简卡片。"""
+        """左侧品牌展示卡片。"""
         panel = QFrame()
         panel.setObjectName("brand_panel")
-        panel.setFixedWidth(268)
+        panel.setFixedWidth(330)
 
         lay = QVBoxLayout(panel)
-        lay.setContentsMargins(30, 38, 28, 32)
+        lay.setContentsMargins(26, 36, 26, 30)
         lay.setSpacing(12)
 
-        logo = QLabel("◈", panel)
-        logo.setObjectName("logo")
-        lay.addWidget(logo)
+        # 应用图标徽章
+        logo_box = QLabel("◈", panel)
+        logo_box.setObjectName("logo_badge")
+        logo_box.setFixedSize(62, 62)
+        logo_box.setAlignment(Qt.AlignCenter)
+        lay.addWidget(logo_box)
+
+        lay.addSpacing(6)
 
         name = QLabel("YOLOv12", panel)
         name.setObjectName("brand_title")
@@ -103,15 +113,26 @@ class LoginWindow(QDialog):
         desc.setObjectName("brand_desc")
         lay.addWidget(desc)
 
-        lay.addSpacing(8)
+        lay.addSpacing(14)
 
-        feature = QLabel("• 图片 / 视频 / 实时检测\n• 参数动态调节与对比")
-        feature.setObjectName("brand_feature")
-        lay.addWidget(feature)
+        # 特性卡片
+        feat_box = QFrame(panel)
+        feat_box.setObjectName("feature_card")
+        flay = QVBoxLayout(feat_box)
+        flay.setContentsMargins(16, 14, 16, 14)
+        flay.setSpacing(10)
+
+        for text in ("✓  图片 / 视频 / 摄像头检测",
+                     "✓  双画面实时对比分析",
+                     "✓  置信度与 IoU 动态调节"):
+            lb = QLabel(text, feat_box)
+            lb.setObjectName("brand_feature")
+            flay.addWidget(lb)
+        lay.addWidget(feat_box)
 
         lay.addStretch(1)
 
-        en = QLabel("POTHOLE DETECTION")
+        en = QLabel("POTHOLE DETECTION SYSTEM")
         en.setObjectName("brand_en")
         lay.addWidget(en)
 
@@ -119,93 +140,219 @@ class LoginWindow(QDialog):
 
     # -----------------------------------------------------------------
     def _build_form_panel(self):
-        """右侧表单区。"""
+        """右侧表单区（登录 / 注册分离视图）。"""
         panel = QFrame()
         panel.setObjectName("form_panel")
 
         lay = QVBoxLayout(panel)
-        lay.setContentsMargins(38, 34, 38, 28)
+        lay.setContentsMargins(42, 26, 42, 22)
         lay.setSpacing(10)
 
-        title = QLabel("欢迎使用")
-        title.setObjectName("form_title")
-        lay.addWidget(title)
+        # ---- 顶部胶囊分段切换器 ----
+        seg_bar = QFrame(panel)
+        seg_bar.setObjectName("seg_bar")
+        seg_bar.setFixedHeight(48)
+        seg_lay = QHBoxLayout(seg_bar)
+        seg_lay.setContentsMargins(4, 4, 4, 4)
+        seg_lay.setSpacing(4)
 
-        sub = QLabel("请登录账号，或直接输入信息完成新用户注册")
-        sub.setObjectName("hint")
-        lay.addWidget(sub)
+        self.tab_login = QPushButton("账号登录")
+        self.tab_login.setObjectName("seg_btn")
+        self.tab_login.setCheckable(True)
+        self.tab_login.setCursor(Qt.PointingHandCursor)
+        self.tab_login.clicked.connect(lambda: self.switch_mode("login"))
 
-        lay.addSpacing(8)
+        self.tab_register = QPushButton("新用户注册")
+        self.tab_register.setObjectName("seg_btn")
+        self.tab_register.setCheckable(True)
+        self.tab_register.setCursor(Qt.PointingHandCursor)
+        self.tab_register.clicked.connect(lambda: self.switch_mode("register"))
 
-        lay.addWidget(self._label("用户名"))
+        seg_lay.addWidget(self.tab_login, 1)
+        seg_lay.addWidget(self.tab_register, 1)
+        lay.addWidget(seg_bar)
+
+        lay.addSpacing(4)
+
+        # ---- 动态标题区 ----
+        self.form_title = QLabel("欢迎回来")
+        self.form_title.setObjectName("form_title")
+        lay.addWidget(self.form_title)
+
+        self.form_subtitle = QLabel("请输入您的账号和密码以进入系统")
+        self.form_subtitle.setObjectName("hint")
+        lay.addWidget(self.form_subtitle)
+
+        lay.addSpacing(4)
+
+        # ---- 用户名 ----
         self.username_input = QLineEdit()
         self.username_input.setObjectName("input")
-        self.username_input.setPlaceholderText("请输入用户名（至少 2 位）")
-        self.username_input.setFixedHeight(44)
-        lay.addWidget(self.username_input)
+        self.username_input.setPlaceholderText("请输入用户名")
+        self.username_input.setFixedHeight(46)
+        self.username_input.returnPressed.connect(self.password_input_focus)
+        lay.addWidget(self._make_field_group("用户名", self.username_input))
 
-        lay.addWidget(self._label("密码"))
+        # ---- 密码 ----
         self.password_input = QLineEdit()
         self.password_input.setObjectName("input")
-        self.password_input.setPlaceholderText("请输入密码（至少 6 位）")
+        self.password_input.setPlaceholderText("请输入密码")
         self.password_input.setEchoMode(QLineEdit.Password)
-        self.password_input.setFixedHeight(44)
-        lay.addWidget(self.password_input)
+        self.password_input.setFixedHeight(46)
+        self.password_input.returnPressed.connect(self._on_password_enter)
+        lay.addWidget(self._make_field_group("密码", self.password_input))
 
-        lay.addWidget(self._label("确认密码（注册时填写）"))
+        # ---- 确认密码（仅注册模式显示，固定最小高度防止被挤压裁切） ----
         self.confirm_input = QLineEdit()
         self.confirm_input.setObjectName("input")
-        self.confirm_input.setPlaceholderText("再次输入密码")
+        self.confirm_input.setPlaceholderText("请再次输入密码（至少 6 位）")
         self.confirm_input.setEchoMode(QLineEdit.Password)
-        self.confirm_input.setFixedHeight(44)
-        lay.addWidget(self.confirm_input)
+        self.confirm_input.setFixedHeight(46)
+        self.confirm_input.returnPressed.connect(self.handle_register)
+        self.confirm_container = self._make_field_group("确认密码", self.confirm_input)
+        lay.addWidget(self.confirm_container)
 
+        # ---- 显示密码 ----
         self.show_password = QCheckBox("显示密码")
         self.show_password.setObjectName("check")
+        self.show_password.setFixedHeight(26)
         self.show_password.stateChanged.connect(self._toggle_password)
         lay.addWidget(self.show_password)
 
-        lay.addSpacing(6)
+        lay.addSpacing(4)
 
-        # 按钮行
-        row = QHBoxLayout()
-        row.setSpacing(12)
-
-        self.login_btn = QPushButton("登 录")
+        # ---- 主操作按钮（按模式切换显示） ----
+        self.login_btn = QPushButton("登  录")
         self.login_btn.setObjectName("primary_btn")
-        self.login_btn.setFixedHeight(44)
+        self.login_btn.setFixedHeight(48)
         self.login_btn.setCursor(Qt.PointingHandCursor)
         self.login_btn.clicked.connect(self.handle_login)
+        lay.addWidget(self.login_btn)
 
-        self.register_btn = QPushButton("注 册")
-        self.register_btn.setObjectName("secondary_btn")
-        self.register_btn.setFixedHeight(44)
+        self.register_btn = QPushButton("注 册 账 号")
+        self.register_btn.setObjectName("primary_btn")
+        self.register_btn.setFixedHeight(48)
         self.register_btn.setCursor(Qt.PointingHandCursor)
         self.register_btn.clicked.connect(self.handle_register)
+        lay.addWidget(self.register_btn)
 
-        row.addWidget(self.login_btn, 1)
-        row.addWidget(self.register_btn, 1)
-        lay.addLayout(row)
-
+        # ---- 状态提示 ----
         self.hint_label = QLabel("")
         self.hint_label.setObjectName("status_hint")
         self.hint_label.setAlignment(Qt.AlignCenter)
         self.hint_label.setWordWrap(True)
+        self.hint_label.setMinimumHeight(24)
         lay.addWidget(self.hint_label)
 
         lay.addStretch(1)
+
+        # ---- 底部快捷切换栏 ----
+        footer = QHBoxLayout()
+        footer.setSpacing(6)
+        footer.addStretch(1)
+
+        self.switch_tip = QLabel("还没有账号？")
+        self.switch_tip.setObjectName("footer_tip")
+        footer.addWidget(self.switch_tip)
+
+        self.switch_link = QPushButton("立即注册 →")
+        self.switch_link.setObjectName("link_btn")
+        self.switch_link.setCursor(Qt.PointingHandCursor)
+        self.switch_link.clicked.connect(self._toggle_mode)
+        footer.addWidget(self.switch_link)
+
+        footer.addStretch(1)
+        lay.addLayout(footer)
+
         return panel
 
     @staticmethod
-    def _label(text):
-        lb = QLabel(text)
+    def _make_field_group(label_text, line_edit):
+        """打包「标签 + 输入框」，锁定高度避免被布局压缩。"""
+        box = QWidget()
+        box.setObjectName("transparent_box")
+        box.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(6)
+
+        lb = QLabel(label_text)
         lb.setObjectName("field_label")
-        return lb
+        lb.setFixedHeight(24)
+        v.addWidget(lb)
+        v.addWidget(line_edit)
+
+        box.setFixedHeight(78)
+        return box
+
+    # -----------------------------------------------------------------
+    # 模式切换与交互辅助
+    # -----------------------------------------------------------------
+    def switch_mode(self, mode, clear_hint=True):
+        """在登录视图与注册视图之间切换。"""
+        self.mode = mode
+        is_login = (mode == "login")
+
+        self.tab_login.setChecked(is_login)
+        self.tab_register.setChecked(not is_login)
+
+        self.confirm_container.setVisible(not is_login)
+        self.login_btn.setVisible(is_login)
+        self.register_btn.setVisible(not is_login)
+
+        if is_login:
+            self.setWindowTitle("用户登录 - YOLOv12 道路坑洼识别检测系统")
+            self.form_title.setText("欢迎回来")
+            self.form_subtitle.setText("请输入您的账号和密码以进入系统")
+            self.username_input.setPlaceholderText("请输入用户名")
+            self.password_input.setPlaceholderText("请输入密码")
+            self.switch_tip.setText("还没有账号？")
+            self.switch_link.setText("立即注册 →")
+        else:
+            self.setWindowTitle("新用户注册 - YOLOv12 道路坑洼识别检测系统")
+            self.form_title.setText("创建新账号")
+            self.form_subtitle.setText("注册本地账号后即可使用全部检测功能")
+            self.username_input.setPlaceholderText("设置用户名（至少 2 位）")
+            self.password_input.setPlaceholderText("设置密码（至少 6 位）")
+            self.switch_tip.setText("已有账号？")
+            self.switch_link.setText("← 返回登录")
+
+        if clear_hint:
+            self._set_hint("", "info")
+
+    def _toggle_mode(self):
+        next_mode = "register" if self.mode == "login" else "login"
+        self.password_input.clear()
+        self.confirm_input.clear()
+        self.switch_mode(next_mode)
+        self.username_input.setFocus()
+
+    def _set_hint(self, text, kind="info"):
+        colors = {
+            "info": "#2563EB",
+            "success": "#059669",
+            "error": "#DC2626",
+        }
+        self.hint_label.setStyleSheet(
+            f"color: {colors.get(kind, '#2563EB')}; "
+            f"font-family: 'Microsoft YaHei'; font-size: 15px; "
+            f"font-weight: bold; background: transparent;"
+        )
+        self.hint_label.setText(text)
 
     def _toggle_password(self, state):
         mode = QLineEdit.Normal if state else QLineEdit.Password
         self.password_input.setEchoMode(mode)
         self.confirm_input.setEchoMode(mode)
+
+    def password_input_focus(self):
+        self.password_input.setFocus()
+
+    def _on_password_enter(self):
+        if self.mode == "login":
+            self.handle_login()
+        else:
+            self.confirm_input.setFocus()
 
     # -----------------------------------------------------------------
     # 核心逻辑
@@ -216,21 +363,22 @@ class LoginWindow(QDialog):
         password = self.password_input.text().strip()
 
         if not username or not password:
+            self._set_hint("请填写用户名和密码", "error")
             QMessageBox.warning(self, "警告", "用户名和密码不能为空！")
             return
 
         stored = self.accounts.get(username)
         if stored is None:
-            self.hint_label.setText("该用户不存在，请先注册")
+            self._set_hint("该用户不存在，请先注册", "error")
             QMessageBox.warning(self, "错误", "用户名或密码错误！")
             return
 
         if stored == _hash_password(password):
             self.logged_in_user = username
-            self.hint_label.setText("登录成功，欢迎您！")
+            self._set_hint("登录成功，正在进入系统...", "success")
             self.accept()
         else:
-            self.hint_label.setText("密码错误，请重新输入")
+            self._set_hint("密码错误，请检查后重试", "error")
             QMessageBox.warning(self, "错误", "用户名或密码错误！")
 
     def handle_register(self):
@@ -240,22 +388,27 @@ class LoginWindow(QDialog):
         confirm = self.confirm_input.text().strip()
 
         if not username or not password:
+            self._set_hint("请填写用户名和密码", "error")
             QMessageBox.warning(self, "警告", "用户名和密码不能为空！")
             return
 
         if len(username) < 2:
+            self._set_hint("用户名长度至少为 2 位", "error")
             QMessageBox.warning(self, "警告", "用户名长度至少为2位！")
             return
 
         if len(password) < 6:
+            self._set_hint("密码长度至少为 6 位", "error")
             QMessageBox.warning(self, "警告", "密码长度至少为6位！")
             return
 
         if password != confirm:
+            self._set_hint("两次输入的密码不一致", "error")
             QMessageBox.warning(self, "警告", "两次输入的密码不一致！")
             return
 
         if username in self.accounts:
+            self._set_hint("该用户名已被占用，请更换", "error")
             QMessageBox.warning(self, "警告", "该用户名已存在，请更换！")
             return
 
@@ -266,23 +419,25 @@ class LoginWindow(QDialog):
             QMessageBox.critical(self, "错误", f"账户保存失败: {e}")
             return
 
-        self.hint_label.setText("注册成功，请点击登录")
         QMessageBox.information(self, "成功", f"用户 '{username}' 注册成功！")
         self.password_input.clear()
         self.confirm_input.clear()
-        self.username_input.setFocus()
+        self.switch_mode("login", clear_hint=False)
+        self._set_hint(f"账号 '{username}' 注册成功，请输入密码登录", "success")
+        self.password_input.setFocus()
 
     # -----------------------------------------------------------------
-    # 样式（Fluent / macOS 浅色极简 · 大字号）
+    # 样式（微软雅黑加粗 · 浅色极简 · 避免 PyQt5 数值字重回退宋体）
     # -----------------------------------------------------------------
     def _apply_style(self):
         self.setStyleSheet("""
+        QDialog, QWidget, QLabel, QLineEdit, QPushButton, QCheckBox {
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+        }
         QDialog {
             background-color: #FFFFFF;
-            font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
-            font-size: 15px;
         }
-        QLabel {
+        QLabel, #transparent_box {
             background-color: transparent;
         }
 
@@ -293,33 +448,41 @@ class LoginWindow(QDialog):
                 stop:0 #EFF6FF, stop:1 #DBEAFE
             );
         }
-        #logo {
+        #logo_badge {
+            background-color: #FFFFFF;
             color: #2563EB;
-            font-size: 46px;
+            font-size: 34px;
             font-weight: bold;
+            border: 1px solid #BFDBFE;
+            border-radius: 16px;
         }
         #brand_title {
             color: #0F172A;
-            font-size: 26px;
-            font-weight: 700;
+            font-size: 30px;
+            font-weight: bold;
             letter-spacing: 1px;
         }
         #brand_desc {
-            color: #334155;
-            font-size: 18px;
-            font-weight: 500;
+            color: #1E293B;
+            font-size: 21px;
+            font-weight: bold;
             line-height: 150%;
         }
+        #feature_card {
+            background-color: rgba(255, 255, 255, 0.80);
+            border: 1px solid #BFDBFE;
+            border-radius: 12px;
+        }
         #brand_feature {
-            color: #475569;
-            font-size: 14px;
-            line-height: 175%;
+            color: #1E293B;
+            font-size: 15px;
+            font-weight: bold;
         }
         #brand_en {
             color: #2563EB;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 1px;
         }
         #vdivider {
             background-color: #E2E8F0;
@@ -330,42 +493,65 @@ class LoginWindow(QDialog):
         #form_panel {
             background-color: #FFFFFF;
         }
+
+        /* 胶囊分段切换栏 */
+        #seg_bar {
+            background-color: #F1F5F9;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+        }
+        #seg_btn {
+            background-color: transparent;
+            color: #64748B;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 6px 12px;
+        }
+        #seg_btn:hover {
+            color: #0F172A;
+        }
+        #seg_btn:checked {
+            background-color: #FFFFFF;
+            color: #2563EB;
+            border: 1px solid #E2E8F0;
+        }
+
         #form_title {
             color: #0F172A;
-            font-size: 24px;
-            font-weight: 700;
+            font-size: 26px;
+            font-weight: bold;
         }
         #field_label {
-            color: #334155;
-            font-size: 14px;
-            font-weight: 600;
+            color: #1E293B;
+            font-size: 16px;
+            font-weight: bold;
         }
         #hint {
-            color: #64748B;
-            font-size: 14px;
-        }
-        #status_hint {
-            color: #2563EB;
-            font-size: 14px;
-            padding-top: 4px;
+            color: #475569;
+            font-size: 15px;
+            font-weight: bold;
         }
         #check {
-            color: #64748B;
-            font-size: 14px;
+            color: #334155;
+            font-size: 15px;
+            font-weight: bold;
             spacing: 8px;
         }
         #check::indicator {
-            width: 16px;
-            height: 16px;
+            width: 18px;
+            height: 18px;
         }
 
         #input {
             background-color: #F8FAFC;
-            border: 1px solid #CBD5E1;
+            border: 1.5px solid #CBD5E1;
             border-radius: 8px;
-            padding: 8px 14px;
+            padding: 0px 14px;
             color: #0F172A;
-            font-size: 15px;
+            font-size: 16px;
+            font-weight: bold;
             selection-background-color: #BFDBFE;
             selection-color: #0F172A;
         }
@@ -374,7 +560,7 @@ class LoginWindow(QDialog):
             background-color: #FFFFFF;
         }
         #input:focus {
-            border: 1.5px solid #2563EB;
+            border: 2px solid #2563EB;
             background-color: #FFFFFF;
         }
 
@@ -383,9 +569,9 @@ class LoginWindow(QDialog):
             color: #FFFFFF;
             border: 1px solid #2563EB;
             border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            letter-spacing: 2px;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 3px;
         }
         #primary_btn:hover {
             background-color: #1D4ED8;
@@ -395,40 +581,42 @@ class LoginWindow(QDialog):
             background-color: #1E40AF;
         }
 
-        #secondary_btn {
-            background-color: #FFFFFF;
-            color: #334155;
-            border: 1px solid #CBD5E1;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            letter-spacing: 2px;
+        #footer_tip {
+            color: #475569;
+            font-size: 15px;
+            font-weight: bold;
         }
-        #secondary_btn:hover {
-            background-color: #F8FAFC;
+        #link_btn {
+            background-color: transparent;
             color: #2563EB;
-            border-color: #2563EB;
+            border: none;
+            font-size: 15px;
+            font-weight: bold;
+            padding: 2px 4px;
         }
-        #secondary_btn:pressed {
-            background-color: #EFF6FF;
+        #link_btn:hover {
+            color: #1D4ED8;
+            text-decoration: underline;
         }
 
         QMessageBox {
             background-color: #FFFFFF;
-            font-size: 15px;
         }
         QMessageBox QLabel {
+            font-family: "Microsoft YaHei";
             font-size: 15px;
+            font-weight: bold;
         }
         QMessageBox QPushButton {
             background-color: #2563EB;
             color: #FFFFFF;
             border: none;
             border-radius: 6px;
-            padding: 7px 20px;
-            min-width: 76px;
-            font-size: 14px;
-            font-weight: 600;
+            padding: 8px 22px;
+            min-width: 80px;
+            font-family: "Microsoft YaHei";
+            font-size: 15px;
+            font-weight: bold;
         }
         QMessageBox QPushButton:hover {
             background-color: #1D4ED8;
